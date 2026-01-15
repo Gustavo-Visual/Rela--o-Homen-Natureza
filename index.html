@@ -1,0 +1,588 @@
+<!-- Chosen Palette: Warm Earth & Nature - Stone (Backgrounds), Emerald (Nature/Positive), Slate (Text), Amber (Warning/Pollution) -->
+<!-- Application Structure Plan: 
+    1. Header: Title and Introduction explaining the app's purpose (Synthesize the report).
+    2. Navigation: Toggle between "Diagnóstico (Problemas)" and "Soluções (Caminhos)".
+    3. View 1 - Diagnóstico: A dashboard layout.
+        - Left: Interactive Doughnut Chart showing the distribution of pollution types.
+        - Right: Dynamic Detail Card that updates based on chart interaction or buttons, showing specific causes from the report.
+        - Bottom: Bar chart visualizing the frequency of specific drivers (e.g., Agriculture, Industry) across different pollution types to show systemic connections.
+    4. View 2 - Soluções: A split-screen interaction.
+        - Left: "Esfera Governamental" - An accordion-style list of structural measures.
+        - Right: "Esfera Individual" - An interactive "Eco-Checklist" where users can click actions to see a visual "Impact Meter" fill up, gamifying the report's recommendations.
+    5. Footer: Summary.
+    This structure was chosen to move the user from understanding the problem (Visual Analysis) to taking action (Interactive Checklist), making the text-heavy report digestible and actionable.
+-->
+<!-- Visualization & Content Choices: 
+    1. Pollution Distribution (Doughnut Chart): Goal: Inform/Organize. Represents the 4 main categories (Air, Water, Soil, Other). Interaction: Click slice to update text details. Justification: Quick visual breakdown of the problem scope. Library: Chart.js.
+    2. Sector Impact (Bar Chart): Goal: Relationships. Shows how sectors like Industry and Agriculture impact multiple environments. Justification: Highlights the systemic nature of pollution mentioned in the report. Library: Chart.js.
+    3. Government Actions (Accordion List): Goal: Inform/Organize. Presentation: HTML/CSS/JS. Justification: Allows users to scan headers and drill down into details without being overwhelmed by text.
+    4. Individual Checklist (Interactive List + Progress Bar): Goal: Change/Engagement. Presentation: HTML/JS. Justification: Turns passive reading of "what to do" into an active selection process, reinforcing the concepts.
+    NO SVG graphics used. NO Mermaid JS used.
+-->
+<!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoMonitor: Relação Homem-Natureza</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Custom font settings and utility overrides */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fafaf9; /* stone-50 */
+            color: #1c1917; /* stone-900 */
+        }
+
+        /* Chart Container Strict Styling */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px; /* Limits width on large screens */
+            height: 300px;
+            max-height: 350px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        /* Smooth transitions for interactive elements */
+        .transition-all-300 {
+            transition: all 0.3s ease-in-out;
+        }
+
+        /* Custom Scrollbar for detail panels */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f5f5f4;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background-color: #d6d3d1;
+            border-radius: 10px;
+        }
+
+        .active-tab {
+            border-bottom: 3px solid #059669; /* emerald-600 */
+            color: #059669;
+            font-weight: 600;
+        }
+        
+        .inactive-tab {
+            border-bottom: 3px solid transparent;
+            color: #78716c; /* stone-500 */
+        }
+        .inactive-tab:hover {
+            color: #44403c; /* stone-700 */
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header Section -->
+    <header class="bg-stone-900 text-stone-100 py-6 px-4 shadow-md">
+        <div class="max-w-6xl mx-auto text-center">
+            <h1 class="text-3xl md:text-4xl font-bold mb-2">🌿 Relação Homem-Natureza</h1>
+            <p class="text-stone-300 text-sm md:text-base max-w-2xl mx-auto leading-relaxed">
+                A capacidade de regeneração do planeta enfrenta desafios críticos devido à atividade humana. 
+                Explore este painel interativo para compreender as fontes de poluição e descobrir as soluções estruturais e individuais necessárias para a sustentabilidade.
+            </p>
+        </div>
+    </header>
+
+    <!-- Navigation -->
+    <nav class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="max-w-4xl mx-auto flex justify-center space-x-8 px-4">
+            <button id="tab-diagnosis" onclick="switchTab('diagnosis')" class="py-4 px-2 active-tab text-lg transition-all-300">
+                1. O Problema (Poluição)
+            </button>
+            <button id="tab-solutions" onclick="switchTab('solutions')" class="py-4 px-2 inactive-tab text-lg transition-all-300">
+                2. A Solução (Mitigação)
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow p-4 md:p-8 max-w-6xl mx-auto w-full">
+
+        <!-- VIEW 1: DIAGNOSIS (POLLUTION) -->
+        <section id="view-diagnosis" class="animate-fade-in block space-y-8">
+            
+            <!-- Intro Context -->
+            <div class="bg-amber-50 border-l-4 border-amber-500 p-4 rounded shadow-sm mb-6">
+                <h3 class="font-bold text-amber-800 text-lg mb-1">Análise das Fontes de Degradação</h3>
+                <p class="text-amber-900 text-sm md:text-base">
+                    A poluição resulta da introdução de substâncias nocivas no meio ambiente.
+                    Abaixo, explore os diferentes tipos de poluição e suas causas primárias. 
+                    <strong>Interaja com o gráfico de rosca</strong> para ver os detalhes de cada categoria.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+                
+                <!-- Chart Section -->
+                <div class="bg-white p-6 rounded-xl shadow-lg border border-stone-100 flex flex-col items-center">
+                    <h3 class="text-xl font-semibold text-stone-800 mb-4 text-center">Distribuição dos Impactos</h3>
+                    <div class="chart-container">
+                        <canvas id="pollutionTypesChart"></canvas>
+                    </div>
+                    <p class="text-xs text-stone-400 mt-4 text-center">
+                        *Distribuição temática baseada nas categorias apresentadas no relatório.
+                    </p>
+                </div>
+
+                <!-- Detail Panel -->
+                <div id="detail-panel" class="bg-white p-6 rounded-xl shadow-lg border border-stone-100 min-h-[350px] flex flex-col">
+                    <div class="flex items-center justify-between mb-4 border-b border-stone-100 pb-2">
+                        <h3 id="detail-title" class="text-2xl font-bold text-stone-800">Selecione uma categoria</h3>
+                        <span id="detail-icon" class="text-3xl">👆</span>
+                    </div>
+                    
+                    <div class="flex-grow">
+                        <p id="detail-desc" class="text-stone-600 mb-4 italic">
+                            Clique numa fatia do gráfico ao lado para ver as causas específicas e detalhes.
+                        </p>
+                        
+                        <div id="causes-container" class="hidden space-y-3">
+                            <h4 class="text-sm font-bold text-stone-500 uppercase tracking-wide">Principais Causas:</h4>
+                            <ul id="causes-list" class="space-y-2">
+                                <!-- Dynamic List Items -->
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cross-Cutting Analysis Chart -->
+            <div class="bg-white p-6 rounded-xl shadow-lg border border-stone-100 mt-8">
+                <h3 class="text-xl font-semibold text-stone-800 mb-2">Setores e Impacto Cruzado</h3>
+                <p class="text-sm text-stone-500 mb-6">Algumas atividades humanas afetam múltiplas esferas ambientais simultaneamente. O gráfico abaixo ilustra a frequência com que cada setor é citado como causador de problemas no ar, água e solo.</p>
+                <div class="chart-container" style="max-width: 800px; height: 300px;">
+                    <canvas id="sectorImpactChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- VIEW 2: SOLUTIONS (MITIGATION) -->
+        <section id="view-solutions" class="hidden space-y-8 animate-fade-in">
+            
+            <!-- Intro Context -->
+            <div class="bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded shadow-sm mb-6">
+                <h3 class="font-bold text-emerald-800 text-lg mb-1">Caminhos para a Sustentabilidade</h3>
+                <p class="text-emerald-900 text-sm md:text-base">
+                    A resolução exige uma abordagem sistémica. Abaixo, dividimos as medidas entre 
+                    <strong>Políticas Públicas (Governo)</strong> e <strong>Ação Individual (Cidadania)</strong>. 
+                    Utilize a lista de verificação à direita para simular o seu impacto pessoal.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                
+                <!-- Government Column -->
+                <div class="space-y-4">
+                    <h2 class="text-2xl font-bold text-stone-800 flex items-center">
+                        <span class="mr-2">🏛️</span> Ações Governamentais
+                    </h2>
+                    <p class="text-stone-600 text-sm mb-4">O Estado atua como regulador e incentivador. Clique nos cartões para expandir.</p>
+
+                    <!-- Accordion Items -->
+                    <div id="gov-accordion" class="space-y-3">
+                        <!-- Items populated by JS -->
+                    </div>
+                </div>
+
+                <!-- Individual Column -->
+                <div class="bg-stone-800 text-stone-50 p-6 rounded-xl shadow-xl">
+                    <h2 class="text-2xl font-bold mb-2 flex items-center">
+                        <span class="mr-2">👤</span> Ação Individual
+                    </h2>
+                    <p class="text-stone-400 text-sm mb-6">
+                        Selecione as ações que pode adotar no dia a dia. Veja o impacto coletivo a crescer.
+                    </p>
+
+                    <!-- Impact Meter -->
+                    <div class="mb-6">
+                        <div class="flex justify-between text-xs font-semibold uppercase tracking-wide mb-1">
+                            <span>Seu Potencial Ecológico</span>
+                            <span id="impact-score">0%</span>
+                        </div>
+                        <div class="w-full bg-stone-700 rounded-full h-4 overflow-hidden">
+                            <div id="impact-bar" class="bg-emerald-500 h-4 rounded-full transition-all-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Interactive Checklist -->
+                    <div id="checklist-container" class="space-y-2 max-h-[400px] overflow-y-auto custom-scrollbar pr-2">
+                        <!-- Items populated by JS -->
+                    </div>
+
+                    <div id="impact-message" class="mt-6 p-3 bg-stone-700 rounded border border-stone-600 text-center text-sm hidden">
+                        <!-- Dynamic Encouragement -->
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-stone-200 text-stone-600 py-6 mt-8 text-center text-sm">
+        <div class="max-w-4xl mx-auto px-4">
+            <p class="font-semibold">Feito por Gustavo Carita, trabalho escolar para a disciplina de Área de Integração</p>
+            <p class="mt-2">A soma das ações individuais gera um impacto coletivo significativo.</p>
+        </div>
+    </footer>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- DATA STORE ---
+        
+        // Data derived from Source Report: "1. Principais Fontes..."
+        const pollutionData = {
+            "ar": {
+                title: "Poluição Atmosférica",
+                icon: "☁️",
+                desc: "Contaminação por gases e partículas. Afeta respiração e clima.",
+                causes: [
+                    "<strong>Combustíveis Fósseis:</strong> CO₂, CO, NOx de veículos e indústrias.",
+                    "<strong>Indústria:</strong> Emissão de enxofre e partículas finas.",
+                    "<strong>Agropecuária:</strong> Metano (CH₄) da digestão de ruminantes.",
+                    "<strong>Queimadas:</strong> Fumo e material particulado."
+                ],
+                color: "#94a3b8" // Slate-400
+            },
+            "agua": {
+                title: "Poluição Hídrica",
+                icon: "💧",
+                desc: "Degradação de rios, oceanos e lençóis freáticos.",
+                causes: [
+                    "<strong>Efluentes Domésticos:</strong> Esgotos não tratados.",
+                    "<strong>Efluentes Industriais:</strong> Metais pesados e químicos.",
+                    "<strong>Atividade Agrícola:</strong> Fertilizantes e pesticidas (eutrofização).",
+                    "<strong>Poluição Marinha:</strong> Petróleo e plásticos."
+                ],
+                color: "#3b82f6" // Blue-500
+            },
+            "solo": {
+                title: "Poluição do Solo",
+                icon: "🌱",
+                desc: "Alteração química e física da terra, afetando a produção de alimentos.",
+                causes: [
+                    "<strong>Resíduos Sólidos:</strong> Aterros inadequados e lixeiras.",
+                    "<strong>Agroquímicos:</strong> Pesticidas e herbicidas.",
+                    "<strong>Mineração:</strong> Rejeitos e metais pesados (mercúrio)."
+                ],
+                color: "#a8a29e" // Stone-400
+            },
+            "outros": {
+                title: "Outros Tipos",
+                icon: "🔊",
+                desc: "Formas sensoriais e físicas de poluição.",
+                causes: [
+                    "<strong>Sonora:</strong> Trânsito e indústrias (saúde mental).",
+                    "<strong>Visual:</strong> Excesso de publicidade.",
+                    "<strong>Térmica:</strong> Aumento da temperatura da água (centrais)."
+                ],
+                color: "#f59e0b" // Amber-500
+            }
+        };
+
+        // Data derived from Source Report: "2. Medidas de Mitigação - Governos"
+        const govMeasures = [
+            {
+                title: "Legislação e Fiscalização",
+                details: "Aplicar o princípio 'poluidor-pagador', limites rígidos de emissão e combate ao desmatamento ilegal."
+            },
+            {
+                title: "Infraestrutura e Saneamento",
+                details: "Expandir tratamento de esgotos e fomentar a economia circular (reciclagem industrial)."
+            },
+            {
+                title: "Transição Energética",
+                details: "Subsidiar energias renováveis (solar, eólica) e descarbonizar a economia."
+            },
+            {
+                title: "Planeamento Urbano",
+                details: "Transportes públicos eficientes (ferroviário/elétrico) e criação de espaços verdes (sumidouros de carbono)."
+            },
+            {
+                title: "Educação Ambiental",
+                details: "Inserir literacia ambiental transversalmente nos currículos escolares."
+            }
+        ];
+
+        // Data derived from Source Report: "2. Medidas de Mitigação - Individualmente"
+        const individualActions = [
+            { id: 1, text: "Evitar plásticos de uso único", impact: 10 },
+            { id: 2, text: "Reduzir consumo de carne vermelha", impact: 20 },
+            { id: 3, text: "Optar por produtos duráveis", impact: 10 },
+            { id: 4, text: "Separar lixo (Ecopontos)", impact: 15 },
+            { id: 5, text: "Compostar orgânicos", impact: 10 },
+            { id: 6, text: "Usar lâmpadas LED", impact: 5 },
+            { id: 7, text: "Evitar desperdício de água", impact: 10 },
+            { id: 8, text: "Usar transporte público/bicicleta", impact: 20 }
+        ];
+
+        // --- STATE MANAGEMENT ---
+        let selectedChartSegment = null;
+        let checkedActions = new Set();
+        let chartInstance = null;
+        let barChartInstance = null;
+
+        // --- INIT ---
+        document.addEventListener('DOMContentLoaded', () => {
+            initPollutionChart();
+            initSectorChart();
+            renderGovAccordion();
+            renderChecklist();
+            
+            // Show default details
+            updateDetailPanel('ar');
+        });
+
+        // --- NAVIGATION LOGIC ---
+        function switchTab(tabName) {
+            const diagTab = document.getElementById('tab-diagnosis');
+            const solTab = document.getElementById('tab-solutions');
+            const viewDiag = document.getElementById('view-diagnosis');
+            const viewSol = document.getElementById('view-solutions');
+
+            if (tabName === 'diagnosis') {
+                diagTab.classList.replace('inactive-tab', 'active-tab');
+                solTab.classList.replace('active-tab', 'inactive-tab');
+                viewDiag.classList.remove('hidden');
+                viewSol.classList.add('hidden');
+            } else {
+                solTab.classList.replace('inactive-tab', 'active-tab');
+                diagTab.classList.replace('active-tab', 'inactive-tab');
+                viewSol.classList.remove('hidden');
+                viewDiag.classList.add('hidden');
+            }
+        }
+
+        // --- VIEW 1: CHART & DETAILS ---
+
+        function initPollutionChart() {
+            const ctx = document.getElementById('pollutionTypesChart').getContext('2d');
+            
+            // Prepare data
+            const labels = Object.keys(pollutionData).map(k => pollutionData[k].title);
+            const colors = Object.keys(pollutionData).map(k => pollutionData[k].color);
+            // Hypothetical equal weight for visualization of categories
+            const dataValues = [30, 30, 25, 15]; 
+
+            chartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: dataValues,
+                        backgroundColor: colors,
+                        borderWidth: 2,
+                        borderColor: '#ffffff',
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: { family: 'Inter', size: 12 },
+                                color: '#44403c',
+                                boxWidth: 12
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return ' ' + context.label;
+                                }
+                            }
+                        }
+                    },
+                    onClick: (evt, activeElements) => {
+                        if (activeElements.length > 0) {
+                            const index = activeElements[0].index;
+                            const key = Object.keys(pollutionData)[index];
+                            updateDetailPanel(key);
+                        }
+                    }
+                }
+            });
+        }
+
+        function initSectorChart() {
+            // Visualizing how often sectors appear as "Causes" in the report
+            const ctx = document.getElementById('sectorImpactChart').getContext('2d');
+            
+            barChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Indústria', 'Agropecuária', 'Transporte/Combustíveis', 'Resíduos Urbanos'],
+                    datasets: [{
+                        label: 'Áreas Afetadas (Ar, Água, Solo)',
+                        data: [3, 3, 2, 2], // Industry (Ar, Agua, Others), Agro (Ar, Agua, Solo), etc.
+                        backgroundColor: ['#475569', '#16a34a', '#dc2626', '#d97706'],
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            ticks: { stepSize: 1 },
+                            title: { display: true, text: 'Número de Esferas Ambientais Afetadas' }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => `Afeta ${ctx.raw} tipos de ambiente`
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateDetailPanel(key) {
+            const data = pollutionData[key];
+            
+            document.getElementById('detail-title').innerText = data.title;
+            document.getElementById('detail-icon').innerText = data.icon;
+            document.getElementById('detail-desc').innerHTML = data.desc;
+            
+            const causesContainer = document.getElementById('causes-container');
+            const causesList = document.getElementById('causes-list');
+            
+            causesList.innerHTML = '';
+            data.causes.forEach(cause => {
+                const li = document.createElement('li');
+                li.className = "text-sm text-stone-700 bg-stone-50 p-2 rounded border border-stone-200";
+                li.innerHTML = cause; // Using innerHTML to render <strong> tags
+                causesList.appendChild(li);
+            });
+            
+            causesContainer.classList.remove('hidden');
+        }
+
+        // --- VIEW 2: SOLUTIONS LOGIC ---
+
+        function renderGovAccordion() {
+            const container = document.getElementById('gov-accordion');
+            
+            govMeasures.forEach((measure, index) => {
+                const item = document.createElement('div');
+                item.className = "bg-white border border-stone-200 rounded-lg overflow-hidden transition-all-300 hover:shadow-md";
+                
+                item.innerHTML = `
+                    <button onclick="toggleAccordion(${index})" class="w-full text-left p-4 font-semibold text-stone-800 flex justify-between items-center focus:outline-none">
+                        <span>${index + 1}. ${measure.title}</span>
+                        <span id="icon-${index}" class="transform transition-transform text-stone-400">▼</span>
+                    </button>
+                    <div id="content-${index}" class="hidden p-4 pt-0 text-sm text-stone-600 border-t border-stone-100 bg-stone-50">
+                        ${measure.details}
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function toggleAccordion(index) {
+            const content = document.getElementById(`content-${index}`);
+            const icon = document.getElementById(`icon-${index}`);
+            
+            if (content.classList.contains('hidden')) {
+                content.classList.remove('hidden');
+                icon.classList.add('rotate-180');
+            } else {
+                content.classList.add('hidden');
+                icon.classList.remove('rotate-180');
+            }
+        }
+
+        function renderChecklist() {
+            const container = document.getElementById('checklist-container');
+            
+            individualActions.forEach(action => {
+                const item = document.createElement('div');
+                item.className = "flex items-center space-x-3 p-3 bg-stone-700 rounded-lg cursor-pointer hover:bg-stone-600 transition-colors select-none";
+                item.onclick = () => toggleAction(action.id, action.impact, item);
+                
+                item.innerHTML = `
+                    <div class="w-5 h-5 border-2 border-emerald-500 rounded flex items-center justify-center">
+                        <div id="check-${action.id}" class="w-3 h-3 bg-emerald-400 rounded-sm hidden"></div>
+                    </div>
+                    <span class="text-sm text-stone-200">${action.text}</span>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function toggleAction(id, impact, element) {
+            const check = document.getElementById(`check-${id}`);
+            
+            if (checkedActions.has(id)) {
+                checkedActions.delete(id);
+                check.classList.add('hidden');
+                element.classList.remove('bg-stone-600', 'border', 'border-emerald-500');
+            } else {
+                checkedActions.add(id);
+                check.classList.remove('hidden');
+                element.classList.add('bg-stone-600', 'border', 'border-emerald-500');
+            }
+            
+            updateImpactMeter();
+        }
+
+        function updateImpactMeter() {
+            let totalImpact = 0;
+            checkedActions.forEach(id => {
+                const action = individualActions.find(a => a.id === id);
+                if (action) totalImpact += action.impact;
+            });
+            
+            // Max impact is sum of all actions (100)
+            const percentage = Math.min(totalImpact, 100);
+            
+            const bar = document.getElementById('impact-bar');
+            const score = document.getElementById('impact-score');
+            const msgBox = document.getElementById('impact-message');
+            
+            bar.style.width = `${percentage}%`;
+            score.innerText = `${percentage}%`;
+            
+            // Color shift based on progress
+            if (percentage < 30) {
+                bar.classList.replace('bg-emerald-400', 'bg-emerald-600'); 
+            } else if (percentage < 70) {
+                bar.classList.replace('bg-emerald-600', 'bg-emerald-500');
+            } else {
+                bar.classList.replace('bg-emerald-500', 'bg-emerald-400');
+            }
+
+            // Message feedback
+            msgBox.classList.remove('hidden');
+            if (percentage === 0) msgBox.innerHTML = "Selecione ações para começar.";
+            else if (percentage < 50) msgBox.innerHTML = "Bom começo! A consistência é fundamental.";
+            else if (percentage < 100) msgBox.innerHTML = "Excelente! Está a reduzir significativamente a sua pegada.";
+            else msgBox.innerHTML = "🌟 Cidadão exemplar! Maximizou o seu potencial de impacto.";
+        }
+
+    </script>
+</body>
+</html>
